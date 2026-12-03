@@ -1,0 +1,23 @@
+{"date":"2026-01-01","special":"holiday","note":"New Year's Day"}
+{"date":"2026-01-02","special":"day_off","note":"Bridge day"}
+{"date":"2026-01-05","sessions":[{"type":"office","start":"08:00","end":"17:20"}]}
+{"date":"2026-01-06","special":"holiday","note":"Epiphany"}
+{"date":"2026-01-07","sessions":[{"type":"office","start":"09:25","end":"17:15"},{"type":"home","minutes":60}]}
+{"date":"2026-01-08","sessions":[{"type":"office","start":"07:40","end":"15:35"}]}
+{"date":"2026-01-09","sessions":[{"type":"office","start":"09:25","end":"17:10"},{"type":"home","minutes":60}]}
+{"date":"2026-01-12","sessions":[{"type":"office","start":"08:35","end":"16:30"}]}
+{"date":"2026-01-13","sessions":[{"type":"office","start":"08:25","end":"16:05"}]}
+{"date":"2026-01-14","sessions":[{"type":"home","start":"09:05","end":"16:45"}]}
+{"date":"2026-01-15","sessions":[{"type":"home","start":"08:30","end":"16:30"}]}
+{"date":"2026-01-16","sessions":[{"type":"office","start":"09:10","end":"17:00"}]}
+{"date":"2026-01-17","sessions":[{"type":"home","start":"10:00","end":"13:00"}]}
+{"date":"2026-01-19","sessions":[{"type":"office","start":"08:55","end":"17:40"}]}
+{"date":"2026-01-20","sessions":[{"type":"office","start":"09:15","end":"17:55"}]}
+{"date":"2026-01-21","sessions":[{"type":"conference","minutes":450}]}
+{"date":"2026-01-22","sessions":[{"type":"office","start":"08:30","end":"15:45"},{"type":"home","minutes":120}]}
+{"date":"2026-01-23","sessions":[{"type":"home","start":"08:10","end":"15:45"}]}
+{"date":"2026-01-26","sessions":[{"type":"office","start":"09:30","end":"18:05"}]}
+{"date":"2026-01-27","sessions":[{"type":"office","start":"08:20","end":"16:45"}]}
+{"date":"2026-01-28","sessions":[{"type":"office","start":"07:45","end":"16:10"},{"type":"home","minutes":120}]}
+{"date":"2026-01-29","sessions":[{"type":"office","start":"09:05","end":"16:55"}]}
+{"date":"2026-01-30","sessions":[{"type":"office","start":"07:45","end":"17:15"}]}

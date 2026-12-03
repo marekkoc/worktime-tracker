@@ -1,0 +1,8 @@
+data/worktime-tracker.db
+data/gcal_client_secret.json
+data/gcal_token.json
+_backup/
+_reports/
+.DS_Store
+.claude/settings.local.json
+data/demo.db

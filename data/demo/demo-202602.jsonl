@@ -1,0 +1,21 @@
+{"date":"2026-02-02","sessions":[{"type":"office","start":"08:30","end":"17:05"}]}
+{"date":"2026-02-03","sessions":[{"type":"home","start":"09:25","end":"16:45"}]}
+{"date":"2026-02-04","sessions":[{"type":"office","start":"07:50","end":"17:05"},{"type":"home","minutes":120}]}
+{"date":"2026-02-05","sessions":[{"type":"office","start":"08:10","end":"16:10"}]}
+{"date":"2026-02-06","sessions":[{"type":"office","start":"08:05","end":"17:30"}]}
+{"date":"2026-02-09","special":"L4"}
+{"date":"2026-02-10","special":"L4"}
+{"date":"2026-02-11","special":"L4","sessions":[{"type":"home","start":"10:00","end":"11:30"}]}
+{"date":"2026-02-12","special":"L4"}
+{"date":"2026-02-13","special":"L4"}
+{"date":"2026-02-16","sessions":[{"type":"office","start":"09:10","end":"16:10"}]}
+{"date":"2026-02-17","sessions":[{"type":"office","start":"08:50","end":"18:05"}]}
+{"date":"2026-02-18","sessions":[{"type":"office","start":"08:30","end":"15:45"}]}
+{"date":"2026-02-19","sessions":[{"type":"home","start":"09:00","end":"16:20"}]}
+{"date":"2026-02-20","special":"info","note":"Team offsite","sessions":[{"type":"home","start":"08:10","end":"15:20"}]}
+{"date":"2026-02-22","sessions":[{"type":"home","minutes":120}]}
+{"date":"2026-02-23","sessions":[{"type":"home","start":"08:40","end":"16:00"}]}
+{"date":"2026-02-24","sessions":[{"type":"office","start":"08:45","end":"17:20"},{"type":"home","minutes":60}]}
+{"date":"2026-02-25","sessions":[{"type":"office","start":"08:05","end":"16:30"}]}
+{"date":"2026-02-26","sessions":[{"type":"office","start":"08:40","end":"17:20"}]}
+{"date":"2026-02-27","sessions":[{"type":"home","start":"08:55","end":"16:50"},{"type":"home","minutes":120}]}
