@@ -285,6 +285,48 @@ cat _backup/cron.log
 php backup.php
 ```
 
+#### Alternative: systemd timer
+
+Instead of cron you can use a `systemd --user` timer. With `Persistent=true` a run missed while
+the laptop was off or asleep is caught up at the next login.
+
+`~/.config/systemd/user/worktime-tracker-backup.service`:
+
+```ini
+[Unit]
+Description=worktime-tracker database backup (daily + monthly archive)
+
+[Service]
+Type=oneshot
+WorkingDirectory=/path/to/worktime-tracker
+ExecStart=/usr/bin/php backup.php
+```
+
+`~/.config/systemd/user/worktime-tracker-backup.timer`:
+
+```ini
+[Unit]
+Description=Daily timer for worktime-tracker database backup (03:00, catches up if missed)
+
+[Timer]
+OnCalendar=*-*-* 03:00:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+```
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now worktime-tracker-backup.timer
+
+# Next/last run and logs
+systemctl --user list-timers worktime-tracker-backup.timer
+journalctl --user -u worktime-tracker-backup
+```
+
+Use either cron or the timer, not both.
+
 ## Roadmap / status
 
 - ✅ Import (TXT + CSV + JSONL) and database
