@@ -119,7 +119,7 @@ worktime-tracker/
 │   ├── gcal_client_secret.json, gcal_token.json — Google OAuth secrets (not tracked in git)
 │   └── demo/        — fictional demo data (Jan–Mar 2026) as TXT, CSV and JSONL
 ├── assets/          — frontend JS (app.js, charts.js, manual.js, reports.js)
-├── tools/           — demo data generator, README screenshot script
+├── tools/           — demo data generator, README screenshot script, isolation tests
 ├── init.php         — creates an empty database from data/init.sql
 ├── backup.php       — daily/monthly backup script (cron or systemd timer)
 ├── migrate_add_gcal.php — one-time DB migration for Google Calendar export
@@ -168,6 +168,8 @@ php -S localhost:7531
 
 With a non-default database, backups (`backup.php` and the button in `manual.php`) and Google
 Calendar export are disabled, so a demo can never touch your real backups or calendar.
+`tools/test_isolation.sh` checks this on temporary databases: demo mode never changes the real
+database, backups or Google Calendar (needs `strace`).
 
 The demo files are generated deterministically (fixed random seed) and the README
 screenshots are taken from them:
