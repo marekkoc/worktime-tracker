@@ -10,6 +10,9 @@ Kroki:
 
 Wymaga: pip install playwright && playwright install chromium
 Użycie: python3 tools/make_screenshots.py [katalog_wyjściowy]   (domyślnie screenshots/)
+
+Created: 2026.12.03
+Updated: 2026.12.03
 """
 
 import datetime as dt

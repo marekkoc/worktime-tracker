@@ -18,12 +18,12 @@
 
     <div id="alert-box" class="alert d-none" role="alert"></div>
 
-    <div class="card mb-4 position-relative">
-        <button type="button" id="refresh-btn" class="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 m-2" title="Reload date and today's sessions">Refresh</button>
+    <div class="card mb-4">
         <div class="card-body">
             <div class="mb-3 d-flex align-items-center gap-2 flex-wrap">
                 <span class="badge bg-secondary" id="status-badge">Loading…</span>
                 <span id="special-day-area" class="mx-auto"></span>
+                <button type="button" id="refresh-btn" class="btn btn-sm btn-outline-secondary ms-auto" title="Reload date and today's sessions">Refresh</button>
             </div>
 
             <div class="small text-muted mb-3" id="balance-area"></div>

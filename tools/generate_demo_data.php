@@ -6,6 +6,9 @@
 // Stałe ziarno losowania = przy każdym uruchomieniu identyczny wynik.
 //
 // Użycie: php tools/generate_demo_data.php [katalog_wyjściowy]   (domyślnie data/demo/)
+//
+// Created: 2026.12.03
+// Updated: 2026.12.03
 
 require_once __DIR__ . '/../parser/report_helpers.php';
 require_once __DIR__ . '/../parser/export_helpers.php';
