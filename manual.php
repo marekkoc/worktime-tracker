@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Edit Entries — Time Tracking</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css" rel="stylesheet">
 </head>
 <body class="bg-light">
 <div class="container py-4" style="max-width: 1100px;">
@@ -84,7 +85,7 @@
         <div class="card-body">
             <form id="add-form" class="row g-3">
                 <div class="col-auto">
-                    <label for="add-date" class="form-label">Date</label>
+                    <label for="add-date" class="form-label">Date <span class="text-muted">(special day: first and last day)</span></label>
                     <input type="date" class="form-control" id="add-date" required>
                 </div>
                 <div class="col-auto">
@@ -169,6 +170,7 @@
     </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
 <script src="assets/manual.js"></script>
 </body>
 </html>

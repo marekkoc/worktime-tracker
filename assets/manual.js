@@ -269,11 +269,88 @@ document.getElementById('import-form').addEventListener('submit', async (e) => {
     }
 });
 
+// --- Pole daty (flatpickr): dd/mm/yyyy, jeden dzień albo zakres ---
+
+// Bez flatpickr (np. brak internetu, CDN niedostępny) zostaje natywne pole z jedną datą.
+const addDatePicker = typeof flatpickr === 'undefined' ? null : flatpickr('#add-date', {
+    mode: 'range',
+    altInput: true,
+    altFormat: 'd/m/Y',
+    altInputClass: 'form-control',
+    dateFormat: 'Y-m-d',
+    locale: { firstDayOfWeek: 1, rangeSeparator: ' – ' },
+    // Zamknięcie po jednym kliknięciu = jeden dzień (domyślnie flatpickr czyści niepełny zakres).
+    onClose: (selected, _str, picker) => {
+        if (selected.length === 1) picker.setDate([selected[0], selected[0]]);
+    },
+});
+if (addDatePicker) {
+    addDatePicker.altInput.id = 'add-date-visible';
+    addDatePicker.altInput.style.minWidth = '230px';
+    document.querySelector('label[for="add-date"]').htmlFor = 'add-date-visible';
+}
+
+function toDateStr(d) {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function formatDateDmy(dateStr) {
+    return dateStr.split('-').reverse().join('/');
+}
+
+function setAddDate(dateStr) {
+    if (addDatePicker) {
+        addDatePicker.setDate([dateStr, dateStr]);
+    } else {
+        document.getElementById('add-date').value = dateStr;
+    }
+}
+
+// Wszystkie wybrane dni (YYYY-MM-DD), rosnąco; pusta tablica, gdy nic nie wybrano.
+function getAddDates() {
+    if (!addDatePicker) {
+        const value = document.getElementById('add-date').value;
+        return value ? [value] : [];
+    }
+    const [first, last = first] = addDatePicker.selectedDates;
+    const dates = [];
+    if (first) {
+        for (const d = new Date(first); d <= last; d.setDate(d.getDate() + 1)) {
+            dates.push(toDateStr(d));
+        }
+    }
+    return dates;
+}
+
+function isWeekend(dateStr) {
+    const day = new Date(`${dateStr}T12:00:00`).getDay();
+    return day === 0 || day === 6;
+}
+
+// Dodaje dzień specjalny dla każdego dnia roboczego zakresu. Istniejących nie nadpisuje.
+async function createSpecialDays(dates, type, notes) {
+    const added = [];
+    const skipped = [];
+    for (const date of dates.filter((d) => !isWeekend(d))) {
+        try {
+            await apiFetch('special_days', { method: 'POST', body: JSON.stringify({ date, type, notes }) });
+            added.push(date);
+        } catch (err) {
+            if (err.status !== 409) {
+                throw new Error(`${formatDateDmy(date)}: ${err.message} (days added before the error: ${added.length})`);
+            }
+            skipped.push(date);
+        }
+    }
+    return { added, skipped };
+}
+
 // --- Dodaj / edytuj wpis ---
 
 function resetAddForm() {
     editingSessionId = null;
     document.getElementById('add-form').reset();
+    addDatePicker?.clear();
     document.getElementById('add-form-submit-btn').textContent = 'Save';
 }
 
@@ -283,7 +360,7 @@ document.getElementById('add-toggle-btn').addEventListener('click', () => {
     if (!card.classList.contains('d-none')) {
         resetAddForm();
         const month = document.getElementById('month-input').value;
-        document.getElementById('add-date').value = `${month}-01`;
+        setAddDate(`${month}-01`);
     }
 });
 
@@ -294,7 +371,7 @@ function startEditSession(id) {
     }
 
     editingSessionId = id;
-    document.getElementById('add-date').value = session.date;
+    setAddDate(session.date);
     document.querySelector(`input[name="add-type"][value="${session.type}"]`).checked = true;
     document.getElementById('add-start').value = session.start_time ?? '';
     document.getElementById('add-end').value = session.end_time ?? '';
@@ -316,7 +393,8 @@ document.getElementById('add-cancel-btn').addEventListener('click', () => {
 document.getElementById('add-form').addEventListener('submit', async (e) => {
     e.preventDefault();
 
-    const date = document.getElementById('add-date').value;
+    const dates = getAddDates();
+    const date = dates[0];
     const type = document.querySelector('input[name="add-type"]:checked').value;
     const start_time = document.getElementById('add-start').value || null;
     const end_time = document.getElementById('add-end').value || null;
@@ -324,7 +402,15 @@ document.getElementById('add-form').addEventListener('submit', async (e) => {
     const notes = document.getElementById('add-notes').value || null;
     const specialType = document.getElementById('add-special').value || null;
 
+    if (dates.length === 0) {
+        showAlert('Choose a date.');
+        return;
+    }
     const hasWorkEntry = Boolean((start_time && end_time) || durationRaw);
+    if (dates.length > 1 && (hasWorkEntry || editingSessionId !== null)) {
+        showAlert('A range of days works only for special days. For working hours choose a single day.');
+        return;
+    }
     if (!hasWorkEntry && !specialType) {
         showAlert('Enter start and end times, or duration in minutes, or choose a special day.');
         return;
@@ -335,6 +421,18 @@ document.getElementById('add-form').addEventListener('submit', async (e) => {
     }
 
     try {
+        if (dates.length > 1) {
+            const { added, skipped } = await createSpecialDays(dates, specialType, notes);
+            document.getElementById('add-form-card').classList.add('d-none');
+            resetAddForm();
+            const skippedInfo = skipped.length > 0
+                ? ` Skipped (already a special day): ${skipped.map(formatDateDmy).join(', ')}.`
+                : '';
+            showAlert(`Special days added: ${added.length} (weekends omitted).${skippedInfo}`,
+                added.length > 0 ? 'success' : 'warning');
+            return;
+        }
+
         if (hasWorkEntry) {
             const payload = { date, type, start_time, end_time, notes };
             if (durationRaw) {
