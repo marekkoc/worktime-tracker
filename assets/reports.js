@@ -284,18 +284,25 @@ function startEditNote(badge, reloadFn) {
     const finish = async (save) => {
         if (settled) return;
         settled = true;
+        // Komunikat pokazujemy po reloadFn(), bo przeładowanie raportu chowa alerty.
+        let alertArgs = null;
         if (save) {
             try {
-                await apiFetch(`special_days/${date}`, {
+                const result = await apiFetch(`special_days/${date}`, {
                     method: 'PUT',
                     body: JSON.stringify({ notes: input.value || null }),
                 });
-                hideAlert();
+                if (result.gcal_warning) {
+                    alertArgs = [result.gcal_warning, 'warning'];
+                }
             } catch (err) {
-                showAlert(err.message);
+                alertArgs = [err.message];
             }
         }
         await reloadFn();
+        if (alertArgs) {
+            showAlert(...alertArgs);
+        }
     };
 
     input.addEventListener('keydown', (e) => {

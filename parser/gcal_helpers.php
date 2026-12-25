@@ -67,16 +67,16 @@ function gcal_save_token(array $token): void
     file_put_contents(gcal_token_path(), json_encode($token, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));
 }
 
-// Generyczne wywołanie POST przez cURL — używane zarówno do endpointu tokenu
+// Generyczne wywołanie POST (albo PATCH) przez cURL — używane zarówno do endpointu tokenu
 // (form-urlencoded), jak i do wywołań Calendar API (JSON). Rzuca RuntimeException
 // przy błędzie połączenia albo odpowiedzi != 2xx.
-function gcal_http_request(string $url, array $headers, string $body): array
+function gcal_http_request(string $url, array $headers, string $body, string $method = 'POST'): array
 {
     $ch = curl_init($url);
     curl_setopt_array($ch, [
         CURLOPT_RETURNTRANSFER => true,
         CURLOPT_HTTPHEADER     => $headers,
-        CURLOPT_POST           => true,
+        CURLOPT_CUSTOMREQUEST  => $method,
         CURLOPT_POSTFIELDS     => $body,
     ]);
     $response = curl_exec($ch);
@@ -113,14 +113,15 @@ function gcal_token_request(string $tokenUri, array $fields): array
     );
 }
 
-// Wszystkie wywołania Calendar API w tej funkcji to POST z treścią JSON (utworzenie
-// kalendarza/zdarzenia) — nie potrzebujemy tu GET/PATCH, więc wrapper nie je obsługuje.
-function gcal_api_request(string $url, array $jsonBody, string $accessToken): array
+// Wywołania Calendar API z treścią JSON: POST (utworzenie kalendarza/zdarzenia)
+// albo PATCH (aktualizacja zdarzenia).
+function gcal_api_request(string $url, array $jsonBody, string $accessToken, string $method = 'POST'): array
 {
     return gcal_http_request(
         $url,
         ["Authorization: Bearer $accessToken", 'Content-Type: application/json'],
-        json_encode($jsonBody, JSON_UNESCAPED_UNICODE)
+        json_encode($jsonBody, JSON_UNESCAPED_UNICODE),
+        $method
     );
 }
 
@@ -264,9 +265,9 @@ function gcal_end_datetime(string $date, string $endTime): string
     return $date . 'T' . $endTime . ':00';
 }
 
-// Buduje i tworzy zdarzenie Calendar dla jednej sesji (sessions.* wiersz z bazy).
+// Buduje treść zdarzenia Calendar dla jednej sesji (sessions.* wiersz z bazy).
 // Wymaga, by sesja miała ustawione oba pola start_time i end_time (sprawdzane w api.php).
-function gcal_create_session_event(array $session, string $calendarId, string $accessToken): string
+function gcal_session_event_body(array $session): array
 {
     $typeLabels = ['office' => 'Office', 'home' => 'Home'];
     $summary = $typeLabels[$session['type']] ?? $session['type'];
@@ -286,17 +287,32 @@ function gcal_create_session_event(array $session, string $calendarId, string $a
         $event['description'] = $session['notes'];
     }
 
+    return $event;
+}
+
+// Tworzy zdarzenie Calendar dla sesji, zwraca jego ID.
+function gcal_create_session_event(array $session, string $calendarId, string $accessToken): string
+{
     $url = GCAL_API_BASE . '/calendars/' . rawurlencode($calendarId) . '/events';
-    $created = gcal_api_request($url, $event, $accessToken);
+    $created = gcal_api_request($url, gcal_session_event_body($session), $accessToken);
 
     return $created['id'];
 }
 
-// Buduje i tworzy całodniowe zdarzenie Calendar dla dnia specjalnego (special_days.* wiersz).
+// Aktualizuje istniejące zdarzenie sesji po jej edycji (tytuł, kolor, godziny, opis).
+function gcal_update_session_event(array $session, string $calendarId, string $accessToken): void
+{
+    // PATCH zostawia pominięte pola bez zmian — pusty opis czyści usuniętą notatkę.
+    $event = gcal_session_event_body($session) + ['description' => ''];
+    $url = GCAL_API_BASE . '/calendars/' . rawurlencode($calendarId) . '/events/' . rawurlencode($session['gcal_event_id']);
+    gcal_api_request($url, $event, $accessToken, 'PATCH');
+}
+
+// Buduje treść całodniowego zdarzenia Calendar dla dnia specjalnego (special_days.* wiersz).
 // Google Calendar wymaga dla zdarzeń całodniowych, by 'end.date' był dniem PO (wykluczająco)
 // — to samo 'date' co start dałoby zdarzenie zerowej długości. Nie wywoływać dla type='info'
 // (sprawdzane w api.php) — to czysta adnotacja, bez sensownego odpowiednika w Calendar.
-function gcal_create_special_day_event(array $specialDay, string $calendarId, string $accessToken): string
+function gcal_special_day_event_body(array $specialDay): array
 {
     $labels = [
         'vacation'       => 'Vacation',
@@ -319,10 +335,25 @@ function gcal_create_special_day_event(array $specialDay, string $calendarId, st
         $event['description'] = $specialDay['notes'];
     }
 
+    return $event;
+}
+
+// Tworzy zdarzenie Calendar dla dnia specjalnego, zwraca jego ID.
+function gcal_create_special_day_event(array $specialDay, string $calendarId, string $accessToken): string
+{
     $url = GCAL_API_BASE . '/calendars/' . rawurlencode($calendarId) . '/events';
-    $created = gcal_api_request($url, $event, $accessToken);
+    $created = gcal_api_request($url, gcal_special_day_event_body($specialDay), $accessToken);
 
     return $created['id'];
+}
+
+// Aktualizuje istniejące zdarzenie dnia specjalnego po jego edycji (tytuł, kolor, opis).
+function gcal_update_special_day_event(array $specialDay, string $calendarId, string $accessToken): void
+{
+    // Pusty opis czyści usuniętą notatkę (jak w gcal_update_session_event()).
+    $event = gcal_special_day_event_body($specialDay) + ['description' => ''];
+    $url = GCAL_API_BASE . '/calendars/' . rawurlencode($calendarId) . '/events/' . rawurlencode($specialDay['gcal_event_id']);
+    gcal_api_request($url, $event, $accessToken, 'PATCH');
 }
 
 // Usuwa zdarzenie z Google Calendar — wywoływane przy usunięciu sesji albo dnia specjalnego,

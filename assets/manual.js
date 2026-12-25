@@ -421,6 +421,7 @@ document.getElementById('add-form').addEventListener('submit', async (e) => {
     }
 
     try {
+        let gcalWarning = null;
         if (dates.length > 1) {
             const { added, skipped } = await createSpecialDays(dates, specialType, notes);
             document.getElementById('add-form-card').classList.add('d-none');
@@ -439,7 +440,8 @@ document.getElementById('add-form').addEventListener('submit', async (e) => {
                 payload.duration = Number(durationRaw);
             }
             if (editingSessionId !== null) {
-                await apiFetch(`sessions/${editingSessionId}`, { method: 'PUT', body: JSON.stringify(payload) });
+                const result = await apiFetch(`sessions/${editingSessionId}`, { method: 'PUT', body: JSON.stringify(payload) });
+                gcalWarning = result.gcal_warning ?? null;
             } else {
                 await apiFetch('sessions', { method: 'POST', body: JSON.stringify(payload) });
             }
@@ -456,17 +458,23 @@ document.getElementById('add-form').addEventListener('submit', async (e) => {
                     throw err;
                 }
                 // Dzień specjalny dla tej daty już istnieje — zaktualizuj go.
-                await apiFetch(`special_days/${date}`, {
+                const result = await apiFetch(`special_days/${date}`, {
                     method: 'PUT',
                     body: JSON.stringify({ type: specialType, notes }),
                 });
+                // Ostrzeżenie może już być ustawione przez edycję sesji w tym samym zapisie.
+                gcalWarning = [gcalWarning, result.gcal_warning].filter(Boolean).join(' ') || null;
             }
         }
 
         document.getElementById('add-form-card').classList.add('d-none');
         resetAddForm();
         await loadMonth();
-        hideAlert();
+        if (gcalWarning) {
+            showAlert(gcalWarning, 'warning');
+        } else {
+            hideAlert();
+        }
     } catch (err) {
         showAlert(err.message);
     }

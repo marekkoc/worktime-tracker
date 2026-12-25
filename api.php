@@ -326,7 +326,32 @@ function action_update_session(int $id): void
     $updates['id'] = $id;
     db()->prepare("UPDATE sessions SET $set WHERE id = :id")->execute($updates);
 
-    respond_ok(find_session($id));
+    $result = find_session($id);
+    $gcalWarning = sync_session_gcal($result);
+    if ($gcalWarning !== null) {
+        $result['gcal_warning'] = $gcalWarning;
+    }
+    respond_ok($result);
+}
+
+// Przenosi zmiany wyeksportowanej sesji do jej zdarzenia w Google Calendar. Problem z Google
+// nie cofa zapisu w bazie — zwracany jest tylko tekst ostrzeżenia (null = bez problemu).
+function sync_session_gcal(array $session): ?string
+{
+    if ($session['gcal_event_id'] === null) {
+        return null;
+    }
+    if ($session['start_time'] === null || $session['end_time'] === null) {
+        return 'Sesja zapisana, ale zdarzenie w Google Calendar pozostało bez zmian: sesja nie ma godziny startu i końca.';
+    }
+    try {
+        $accessToken = gcal_access_token();
+        $calendarId  = gcal_ensure_calendar($accessToken);
+        gcal_update_session_event($session, $calendarId, $accessToken);
+    } catch (Throwable $e) {
+        return 'Sesja zapisana, ale nie udało się zaktualizować zdarzenia w Google Calendar: ' . $e->getMessage();
+    }
+    return null;
 }
 
 // --- DELETE sessions/{id} ---
@@ -607,7 +632,31 @@ function action_update_special_day(string $date): void
     $updates['date'] = $date;
     db()->prepare("UPDATE special_days SET $set WHERE date = :date")->execute($updates);
 
-    respond_ok(find_special_day($date));
+    $result = find_special_day($date);
+    $gcalWarning = sync_special_day_gcal($result);
+    if ($gcalWarning !== null) {
+        $result['gcal_warning'] = $gcalWarning;
+    }
+    respond_ok($result);
+}
+
+// Odpowiednik sync_session_gcal() dla dnia specjalnego (null = bez problemu).
+function sync_special_day_gcal(array $special): ?string
+{
+    if ($special['gcal_event_id'] === null) {
+        return null;
+    }
+    if ($special['type'] === 'info') {
+        return 'Dzień specjalny zapisany, ale zdarzenie w Google Calendar pozostało bez zmian: typ "info" nie jest eksportowany.';
+    }
+    try {
+        $accessToken = gcal_access_token();
+        $calendarId  = gcal_ensure_calendar($accessToken);
+        gcal_update_special_day_event($special, $calendarId, $accessToken);
+    } catch (Throwable $e) {
+        return 'Dzień specjalny zapisany, ale nie udało się zaktualizować zdarzenia w Google Calendar: ' . $e->getMessage();
+    }
+    return null;
 }
 
 function action_delete_special_day(string $date): void
